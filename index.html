@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>魔兽世界角色查询</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* 标题区域 */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .logo {
+      font-size: 60px;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 32px;
+      font-weight: bold;
+      color: #ffd700;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #888;
+    }
+
+    /* 查询表单 */
+    .search-form {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .form-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      flex: 1;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      height: 44px;
+      background-color: #0f0f1a;
+      border: 2px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 0 16px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #667eea;
+    }
+
+    .search-btn {
+      width: 100%;
+      height: 48px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .search-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .search-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 加载状态 */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #2a2a4a;
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 错误提示 */
+    .error {
+      background-color: rgba(255, 68, 68, 0.1);
+      border: 1px solid #ff4444;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      color: #ff4444;
+      margin-bottom: 16px;
+    }
+
+    /* 角色信息卡片 */
+    .character-card {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #ffd700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 角色头部 */
+    .character-header {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 12px;
+      border: 4px solid #3a3a5a;
+    }
+
+    .character-info h2 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .character-info .race-class {
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .faction {
+      display: inline-block;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .faction.horde {
+      background-color: rgba(140, 22, 22, 0.3);
+      color: #ff4444;
+    }
+
+    .faction.alliance {
+      background-color: rgba(15, 76, 129, 0.3);
+      color: #4488ff;
+    }
+
+    .realm-info {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .achievement-points {
+      margin-left: auto;
+      text-align: center;
+    }
+
+    .achievement-points .points {
+      display: block;
+      font-size: 24px;
+      font-weight: bold;
+      color: #ffd700;
+    }
+
+    .achievement-points .label {
+      font-size: 10px;
+      color: #888;
+    }
+
+    /* 装等信息 */
+    .gear-info {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
+    }
+
+    .ilvl-value {
+      font-size: 48px;
+      font-weight: bold;
+      color: #00ff88;
+    }
+
+    .ilvl-label {
+      font-size: 14px;
+      color: #888;
+    }
+
+    .ilvl-total {
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* 大秘境分数 */
+    .score-display {
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .season-name {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    .score-value {
+      font-size: 56px;
+      font-weight: bold;
+    }
+
+    .score-legendary { color: #ff8000; }
+    .score-epic { color: #a335ee; }
+    .score-rare { color: #0070dd; }
+    .score-uncommon { color: #1eff00; }
+    .score-common { color: #9d9d9d; }
+
+    .score-breakdown {
+      font-size: 12px;
+      color: #888;
+      margin-top: 8px;
+    }
+
+    .score-breakdown span {
+      margin: 0 8px;
+    }
+
+    /* 排名 */
+    .ranks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .rank-item {
+      background-color: #0f0f1a;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .rank-title {
+      font-size: 12px;
+      color: #ffd700;
+      margin-bottom: 8px;
+    }
+
+    .rank-values span {
+      display: block;
+      font-size: 11px;
+      color: #888;
+      margin: 4px 0;
+    }
+
+    /* 团本进度 */
+    .raid-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #2a2a4a;
+    }
+
+    .raid-item:last-child {
+      border-bottom: none;
+    }
+
+    .raid-name {
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .raid-progress {
+      text-align: right;
+    }
+
+    .progress-summary {
+      font-size: 16px;
+      color: #ffd700;
+      font-weight: bold;
+    }
+
+    .progress-detail {
+      font-size: 11px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    /* 大秘境记录 */
+    .run-item {
+      background-color: #0f0f1a;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .run-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .dungeon-name {
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .key-level {
+      font-size: 16px;
+      font-weight: bold;
+      color: #ff8000;
+    }
+
+    .run-details {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .run-upgrades {
+      color: #00ff88;
+    }
+
+    .affix {
+      display: inline-block;
+      font-size: 11px;
+      color: #888;
+      background-color: #1a1a2e;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-right: 6px;
+      margin-top: 4px;
+    }
+
+    /* 底部链接 */
+    .footer-links {
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .raider-io-link {
+      color: #667eea;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .raider-io-link:hover {
+      text-decoration: underline;
+    }
+
+    .update-time {
+      font-size: 11px;
+      color: #555;
+      margin-top: 12px;
+    }
+
+    /* 数据来源 */
+    .data-source {
+      text-align: center;
+      font-size: 12px;
+      color: #555;
+      margin-top: 32px;
+    }
+
+    .data-source a {
+      color: #667eea;
+      text-decoration: none;
+    }
+
+    /* 收藏角色区域 */
+    .favorites-section {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .section-label {
+      font-size: 14px;
+      color: #ffd700;
+      margin-bottom: 16px;
+      font-weight: bold;
+    }
+
+    .favorites-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .favorite-btn {
+      background: linear-gradient(135deg, #2a2a4a 0%, #1a1a3e 100%);
+      border: 2px solid #3a3a5a;
+      border-radius: 12px;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 140px;
+    }
+
+    .favorite-btn:hover {
+      border-color: #667eea;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    .favorite-btn:active {
+      transform: translateY(0);
+    }
+
+    .fav-name {
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .fav-info {
+      font-size: 11px;
+      color: #888;
+    }
+
+    .add-favorite {
+      border-style: dashed;
+      opacity: 0.6;
+    }
+
+    .add-favorite:hover {
+      opacity: 1;
+    }
+
+    .add-favorite span {
+      color: #667eea;
+      font-size: 14px;
+    }
+
+    /* 添加收藏弹窗 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-radius: 16px;
+      padding: 24px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #ffd700;
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      height: 44px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+    }
+
+    .modal-btn.secondary {
+      background-color: #2a2a4a;
+      color: #aaa;
+    }
+
+    .modal-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    /* 职业颜色 */
+    .class-warrior { color: #c79c6e; }
+    .class-paladin { color: #f58cba; }
+    .class-hunter { color: #abd473; }
+    .class-rogue { color: #fff569; }
+    .class-priest { color: #ffffff; }
+    .class-shaman { color: #0070de; }
+    .class-mage { color: #69ccf0; }
+    .class-warlock { color: #9482c9; }
+    .class-monk { color: #00ff96; }
+    .class-druid { color: #ff7d0a; }
+    .class-demon-hunter { color: #a330c9; }
+    .class-death-knight { color: #c41f3b; }
+    .class-evoker { color: #33937f; }
+
+    /* 响应式 */
+    @media (max-width: 600px) {
+      .form-row {
+        flex-direction: column;
+      }
+
+      .character-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .achievement-points {
+        margin-left: 0;
+        margin-top: 12px;
+      }
+
+      .ilvl-value {
+        font-size: 36px;
+      }
+
+      .score-value {
+        font-size: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 标题 -->
+    <div class="header">
+      <div class="logo">⚔️</div>
+      <h1 class="title">魔兽世界角色查询</h1>
+      <p class="subtitle">查询装等、大秘境分数、团本进度</p>
+    </div>
+
+    <!-- 收藏角色 -->
+    <div class="favorites-section">
+      <div class="section-label">⭐ 收藏角色</div>
+      <div class="favorites-list">
+        <button class="favorite-btn" onclick="quickSearch('cn', '凤凰之神', '天堂小北')">
+          <span class="fav-name">天堂小北</span>
+          <span class="fav-info">凤凰之神 · CN</span>
+        </button>
+        <button class="favorite-btn add-favorite" onclick="showAddFavorite()">
+          <span>+ 添加收藏</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 查询表单 -->
+    <div class="search-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>区域</label>
+          <select id="region">
+            <option value="cn">中国 (CN)</option>
+            <option value="us">美洲 (US)</option>
+            <option value="eu">欧洲 (EU)</option>
+            <option value="tw">台湾 (TW)</option>
+            <option value="kr">韩国 (KR)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>服务器</label>
+          <input type="text" id="realm" placeholder="输入服务器名称">
+        </div>
+        <div class="form-group">
+          <label>角色名称</label>
+          <input type="text" id="characterName" placeholder="输入角色名称">
+        </div>
+      </div>
+      <button class="search-btn" id="searchBtn" onclick="search()">查询角色</button>
+    </div>
+
+    <!-- 结果区域 -->
+    <div id="result"></div>
+
+    <!-- 数据来源 -->
+    <div class="data-source">
+      数据来源: <a href="https://raider.io" target="_blank">Raider.IO</a>
+    </div>
+  </div>
+
+  <script>
+    const BASE_URL = 'https://raider.io/api/v1'
+
+    // 快速搜索收藏角色
+    function quickSearch(region, realm, name) {
+      document.getElementById('region').value = region
+      document.getElementById('realm').value = realm
+      document.getElementById('characterName').value = name
+      search()
+    }
+
+    // 显示添加收藏弹窗
+    function showAddFavorite() {
+      const modal = document.createElement('div')
+      modal.className = 'modal-overlay'
+      modal.id = 'addFavoriteModal'
+      modal.innerHTML = `
+        <div class="modal-content">
+          <div class="modal-title">添加收藏角色</div>
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label>区域</label>
+            <select id="favRegion">
+              <option value="cn">中国 (CN)</option>
+              <option value="us">美洲 (US)</option>
+              <option value="eu">欧洲 (EU)</option>
+              <option value="tw">台湾 (TW)</option>
+              <option value="kr">韩国 (KR)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label>服务器</label>
+            <input type="text" id="favRealm" placeholder="服务器名称">
+          </div>
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label>角色名称</label>
+            <input type="text" id="favName" placeholder="角色名称">
+          </div>
+          <div class="modal-actions">
+            <button class="modal-btn secondary" onclick="closeAddFavorite()">取消</button>
+            <button class="modal-btn primary" onclick="addFavorite()">添加</button>
+          </div>
+        </div>
+      `
+      document.body.appendChild(modal)
+      modal.onclick = (e) => {
+        if (e.target === modal) closeAddFavorite()
+      }
+    }
+
+    // 关闭弹窗
+    function closeAddFavorite() {
+      const modal = document.getElementById('addFavoriteModal')
+      if (modal) modal.remove()
+    }
+
+    // 添加收藏
+    function addFavorite() {
+      const region = document.getElementById('favRegion').value
+      const realm = document.getElementById('favRealm').value.trim()
+      const name = document.getElementById('favName').value.trim()
+
+      if (!realm || !name) {
+        alert('请填写完整信息')
+        return
+      }
+
+      // 获取现有收藏
+      const favorites = JSON.parse(localStorage.getItem('wowFavorites') || '[]')
+      
+      // 检查是否已存在
+      const exists = favorites.some(f => 
+        f.region === region && f.realm === realm && f.name === name
+      )
+      
+      if (exists) {
+        alert('该角色已在收藏中')
+        return
+      }
+
+      // 添加新收藏
+      favorites.push({ region, realm, name })
+      localStorage.setItem('wowFavorites', JSON.stringify(favorites))
+      
+      // 刷新收藏列表
+      renderFavorites()
+      closeAddFavorite()
+    }
+
+    // 渲染收藏列表
+    function renderFavorites() {
+      const container = document.querySelector('.favorites-list')
+      const favorites = JSON.parse(localStorage.getItem('wowFavorites') || '[]')
+      
+      // 清空现有收藏（保留添加按钮）
+      const addBtn = container.querySelector('.add-favorite')
+      container.innerHTML = ''
+      
+      // 渲染收藏角色
+      favorites.forEach((fav, index) => {
+        const btn = document.createElement('button')
+        btn.className = 'favorite-btn'
+        btn.onclick = () => quickSearch(fav.region, fav.realm, fav.name)
+        btn.innerHTML = `
+          <span class="fav-name">${fav.name}</span>
+          <span class="fav-info">${fav.realm} · ${fav.region.toUpperCase()}</span>
+          <span class="fav-remove" onclick="event.stopPropagation(); removeFavorite(${index})" style="font-size:10px;color:#ff4444;margin-top:4px;cursor:pointer;">删除</span>
+        `
+        container.appendChild(btn)
+      })
+      
+      // 添加按钮
+      container.appendChild(addBtn)
+    }
+
+    // 删除收藏
+    function removeFavorite(index) {
+      const favorites = JSON.parse(localStorage.getItem('wowFavorites') || '[]')
+      favorites.splice(index, 1)
+      localStorage.setItem('wowFavorites', JSON.stringify(favorites))
+      renderFavorites()
+    }
+
+    // 页面加载时渲染收藏
+    window.addEventListener('load', renderFavorites)
+
+    // 查询角色
+    async function search() {
+      const region = document.getElementById('region').value
+      const realm = document.getElementById('realm').value.trim()
+      const name = document.getElementById('characterName').value.trim()
+      const resultDiv = document.getElementById('result')
+      const btn = document.getElementById('searchBtn')
+
+      // 验证输入
+      if (!realm) {
+        showError('请输入服务器名称')
+        return
+      }
+      if (!name) {
+        showError('请输入角色名称')
+        return
+      }
+
+      // 显示加载状态
+      btn.disabled = true
+      btn.textContent = '查询中...'
+      resultDiv.innerHTML = `
+        <div class="loading">
+          <div class="loading-spinner"></div>
+          <div>正在查询角色信息...</div>
+        </div>
+      `
+
+      try {
+        const fields = [
+          'gear',
+          'guild',
+          'raid_progression',
+          'mythic_plus_scores_by_season:current',
+          'mythic_plus_ranks',
+          'mythic_plus_best_runs',
+          'mythic_plus_recent_runs'
+        ].join(',')
+
+        const url = `${BASE_URL}/characters/profile?region=${encodeURIComponent(region)}&realm=${encodeURIComponent(realm)}&name=${encodeURIComponent(name)}&fields=${fields}`
+        
+        const response = await fetch(url)
+        
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error('角色不存在，请检查名称和服务器')
+          } else if (response.status === 429) {
+            throw new Error('请求过于频繁，请稍后再试')
+          } else {
+            throw new Error(`请求失败: ${response.status}`)
+          }
+        }
+
+        const data = await response.json()
+        displayCharacter(data)
+
+      } catch (err) {
+        showError(err.message)
+      } finally {
+        btn.disabled = false
+        btn.textContent = '查询角色'
+      }
+    }
+
+    // 显示错误
+    function showError(message) {
+      document.getElementById('result').innerHTML = `
+        <div class="error">${message}</div>
+      `
+    }
+
+    // 显示角色信息
+    function displayCharacter(char) {
+      const resultDiv = document.getElementById('result')
+      
+      // 获取分数颜色
+      const score = char.mythic_plus_scores_by_season?.[0]?.scores?.all || 0
+      const scoreClass = getScoreClass(score)
+
+      // 格式化时间
+      const formatTime = (ms) => {
+        const seconds = Math.floor(ms / 1000)
+        const minutes = Math.floor(seconds / 60)
+        const secs = seconds % 60
+        return `${minutes}:${secs.toString().padStart(2, '0')}`
+      }
+
+      // 格式化日期
+      const formatDate = (dateStr) => {
+        if (!dateStr) return '未知'
+        const date = new Date(dateStr)
+        return date.toLocaleDateString('zh-CN')
+      }
+
+      // 职业颜色类名
+      const classColor = `class-${char.class.toLowerCase().replace(' ', '-')}`
+
+      let html = `
+        <!-- 角色基本信息 -->
+        <div class="character-card">
+          <div class="character-header">
+            <img class="avatar" src="${char.thumbnail_url}" alt="${char.name}">
+            <div class="character-info">
+              <h2 class="${classColor}">${char.name}</h2>
+              <div class="race-class">${char.race} ${char.class} - ${char.active_spec_name} ${char.active_spec_role}</div>
+              <div class="faction ${char.faction}">${char.faction === 'horde' ? '部落' : '联盟'}</div>
+              <div class="realm-info">${char.realm} · ${char.region.toUpperCase()}</div>
+            </div>
+            ${char.achievement_points ? `
+              <div class="achievement-points">
+                <span class="points">${char.achievement_points}</span>
+                <span class="label">成就点数</span>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- 装备等级 -->
+        ${char.gear ? `
+          <div class="character-card">
+            <div class="card-title">🎒 装备等级</div>
+            <div class="gear-info">
+              <span class="ilvl-value">${char.gear.item_level_equipped}</span>
+              <span class="ilvl-label">装备等级</span>
+              ${char.gear.item_level_total > char.gear.item_level_equipped ? 
+                `<span class="ilvl-total">背包: ${char.gear.item_level_total}</span>` : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- 大秘境分数 -->
+        ${char.mythic_plus_scores_by_season && char.mythic_plus_scores_by_season.length > 0 ? `
+          <div class="character-card">
+            <div class="card-title">📊 大秘境分数</div>
+            <div class="score-display">
+              <div class="season-name">当前赛季</div>
+              <div class="score-value ${scoreClass}">${score.toFixed(0)}</div>
+              <div class="score-breakdown">
+                ${char.mythic_plus_scores_by_season[0].scores.dps > 0 ? 
+                  `<span>DPS: ${char.mythic_plus_scores_by_season[0].scores.dps.toFixed(0)}</span>` : ''}
+                ${char.mythic_plus_scores_by_season[0].scores.tank > 0 ? 
+                  `<span>T: ${char.mythic_plus_scores_by_season[0].scores.tank.toFixed(0)}</span>` : ''}
+                ${char.mythic_plus_scores_by_season[0].scores.healer > 0 ? 
+                  `<span>H: ${char.mythic_plus_scores_by_season[0].scores.healer.toFixed(0)}</span>` : ''}
+              </div>
+            </div>
+
+            ${char.mythic_plus_ranks ? `
+              <div class="ranks-grid">
+                <div class="rank-item">
+                  <div class="rank-title">综合排名</div>
+                  <div class="rank-values">
+                    <span>世界 #${char.mythic_plus_ranks.overall?.world || '-'}</span>
+                    <span>区域 #${char.mythic_plus_ranks.overall?.region || '-'}</span>
+                    <span>服务器 #${char.mythic_plus_ranks.overall?.realm || '-'}</span>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        <!-- 团本进度 -->
+        ${char.raid_progression ? `
+          <div class="character-card">
+            <div class="card-title">⚔️ 团本进度</div>
+            ${Object.entries(char.raid_progression).map(([key, raid]) => `
+              <div class="raid-item">
+                <div class="raid-name">${raid.name || key}</div>
+                <div class="raid-progress">
+                  <div class="progress-summary">${raid.summary}</div>
+                  <div class="progress-detail">
+                    ${raid.normal_bosses_killed > 0 ? `<span>普通 ${raid.normal_bosses_killed}/${raid.total_bosses}</span>` : ''}
+                    ${raid.heroic_bosses_killed > 0 ? `<span>英雄 ${raid.heroic_bosses_killed}/${raid.total_bosses}</span>` : ''}
+                    ${raid.mythic_bosses_killed > 0 ? `<span>史诗 ${raid.mythic_bosses_killed}/${raid.total_bosses}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <!-- 最佳大秘境记录 -->
+        ${char.mythic_plus_best_runs && char.mythic_plus_best_runs.length > 0 ? `
+          <div class="character-card">
+            <div class="card-title">🏆 最佳大秘境记录</div>
+            ${char.mythic_plus_best_runs.slice(0, 5).map(run => `
+              <div class="run-item">
+                <div class="run-header">
+                  <div class="dungeon-name">${run.dungeon}</div>
+                  <div class="key-level">+${run.mythic_level}</div>
+                </div>
+                <div class="run-details">
+                  <span>分数: ${run.score.toFixed(1)}</span>
+                  <span>用时: ${formatTime(run.clear_time_ms)}</span>
+                  ${run.num_keystone_upgrades > 0 ? `<span class="run-upgrades">升级 +${run.num_keystone_upgrades}</span>` : ''}
+                </div>
+                <div>
+                  ${run.affixes.map(affix => `<span class="affix">${affix.name}</span>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <!-- 底部链接 -->
+        <div class="footer-links">
+          <a class="raider-io-link" href="${char.profile_url}" target="_blank">
+            查看 Raider.IO 完整资料 →
+          </a>
+          <div class="update-time">最后更新: ${formatDate(char.last_crawled_at)}</div>
+        </div>
+      `
+
+      resultDiv.innerHTML = html
+    }
+
+    // 获取分数颜色类名
+    function getScoreClass(score) {
+      if (score >= 2500) return 'score-legendary'
+      if (score >= 2000) return 'score-epic'
+      if (score >= 1500) return 'score-rare'
+      if (score >= 1000) return 'score-uncommon'
+      return 'score-common'
+    }
+
+    // 回车键触发搜索
+    document.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        search()
+      }
+    })
+  </script>
+</body>
+</html>
